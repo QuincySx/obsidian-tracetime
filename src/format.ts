@@ -12,13 +12,16 @@ export interface TraceTimeSettings {
 	yesterdayWithTime: boolean;
 	/** 档位 6：多少天内显示“N 天前”，0 = 关闭 */
 	daysAgoLimit: number;
-	/** 档位 7：今年的块显示 MM-DD */
+	weeksAgoLimit: number;
+	monthsAgoLimit: number;
+	mobileSwipe: boolean;
+	/** 档位 9：今年的块显示 MM-DD */
 	thisYearShort: boolean;
 	/** 回退格式：更早的块按此显示，占位符见 renderDateFormat */
 	dateFormat: string;
 	/** 标签字号（px） */
 	labelFontSize: number;
-	/** 紧凑模式：关闭限制行宽时标签收起为圆点，悬停展开 */
+	/** 紧凑模式：关闭限制行宽或页边距不足时收起为圆点，悬停展开 */
 	compactLabels: boolean;
 	/** 标签垂直位置：块首行 / 块中间 / 块末行（首末行指该行的行内居中） */
 	labelVertical: "start" | "middle" | "end";
@@ -31,6 +34,9 @@ export const DEFAULT_SETTINGS: TraceTimeSettings = {
 	todayTimeOnly: false,
 	yesterdayWithTime: true,
 	daysAgoLimit: 0,
+	weeksAgoLimit: 0,
+	monthsAgoLimit: 0,
+	mobileSwipe: false,
 	thisYearShort: false,
 	dateFormat: "YYYY-MM-DD HH:mm",
 	labelFontSize: 12,
@@ -74,7 +80,7 @@ export function renderDateFormat(format: string, d: Date): string {
 
 /** 本地日历日序号，用于计算“差几天”（按自然日而不是 24 小时）。 */
 function daySerial(d: Date): number {
-	return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
+	return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 
 /**
@@ -121,7 +127,18 @@ export function formatTimestamp(
 		return t.daysAgo(dayDiff);
 	}
 
-	// 7. 今年 MM-DD
+	const weeks = Math.floor(dayDiff / 7);
+	if (weeks >= 1 && weeks <= settings.weeksAgoLimit) return t.weeksAgo(weeks);
+
+	if (settings.monthsAgoLimit > 0 && dayDiff >= 28) {
+		// 按周年日计算整月，短月以月末为准（1 月 31 日 → 2 月 28/29 日）。
+		let months = (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth();
+		const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+		if (now.getDate() < Math.min(d.getDate(), lastDay)) months--;
+		if (months >= 1 && months <= settings.monthsAgoLimit) return t.monthsAgo(months);
+	}
+
+	// 9. 今年 MM-DD
 	if (settings.thisYearShort && d.getFullYear() === now.getFullYear()) {
 		return renderDateFormat("MM-DD", d);
 	}

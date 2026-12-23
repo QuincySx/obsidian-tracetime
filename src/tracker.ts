@@ -1,13 +1,13 @@
 import { App, MarkdownView, TFile } from "obsidian";
 import type { ChangeSet, Text } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import type { EditorView } from "@codemirror/view";
 import { makeBlockId, parseBlocks } from "./blocks";
 import { BlockIndex, BlockTimes, reconcileBlocks, seedHistory } from "./blockIndex";
 import { applyEditToIndex } from "./editApply";
 import { blocksToRecord, recordToBlocks } from "./record";
 import { Storage } from "./storage";
 import { nowMinutes } from "./format";
-import { tracetimeRefreshEffect } from "./editorExtension";
+import { refreshEditor } from "./editorExtension";
 
 const FLUSH_DELAY_MS = 2000; // 停止输入 2 秒后落盘
 
@@ -27,6 +27,8 @@ export interface FileState {
 export class Tracker {
 	private states = new Map<string, FileState>();
 	private storage: Storage;
+	private loading = new Map<string, Promise<void>>();
+	private pendingDocs = new Map<string, Text>();
 	private flushTimer: number | null = null;
 
 	constructor(private app: App, pluginDir: string) {
@@ -44,6 +46,18 @@ export class Tracker {
 	/** 打开文件：解析全文建立索引，并用持久化记录回迁时间戳。 */
 	async openFile(file: TFile): Promise<void> {
 		if (this.states.has(file.path)) return;
+		const path = file.path;
+		const existing = this.loading.get(path);
+		if (existing) return existing;
+		const task = this.loadFile(file).finally(() => {
+			this.loading.delete(path);
+			this.pendingDocs.delete(path);
+		});
+		this.loading.set(path, task);
+		await task;
+	}
+
+	private async loadFile(file: TFile): Promise<void> {
 		const text = await this.app.vault.cachedRead(file);
 		const initialMin = Math.floor(file.stat.mtime / 60000);
 		let blocks = parseBlocks(text, 0, initialMin, makeBlockId);
@@ -58,11 +72,19 @@ export class Tracker {
 		}
 		seedHistory(history, blocks);
 
+		// 加载期间可能已输入多次，只用最新的不可变文档校正一次。
+		const latestDoc = this.pendingDocs.get(file.path) ?? null;
+		if (latestDoc) {
+			const now = nowMinutes();
+			const current = parseBlocks(latestDoc.toString(), 0, now, makeBlockId);
+			blocks = reconcileBlocks(blocks, current, now, history).blocks;
+			seedHistory(history, blocks);
+		}
 		const st: FileState = {
 			path: file.path,
 			index: new BlockIndex(blocks),
 			text,
-			latestDoc: null,
+			latestDoc,
 			lineStarts: null,
 			history,
 			editCounter: 0,
@@ -70,7 +92,7 @@ export class Tracker {
 			dirty: false,
 		};
 		this.states.set(file.path, st);
-		if (!record) this.markDirty(st); // 首次索引，建立初始记录
+		if (!record || latestDoc) this.markDirty(st); // 首次索引，建立初始记录
 		this.refreshViews();
 	}
 
@@ -103,10 +125,12 @@ export class Tracker {
 		const st = this.states.get(path);
 		if (!st) {
 			this.ensureFile(path);
+			if (this.loading.has(path)) this.pendingDocs.set(path, doc);
 			return;
 		}
 		const changed = applyEditToIndex(st, startDoc, doc, changes, nowMinutes());
 		st.latestDoc = doc;
+		st.lineStarts = null;
 		st.editCounter++;
 		if (changed) this.markDirty(st);
 	}
@@ -270,8 +294,8 @@ export class Tracker {
 		this.app.workspace.iterateAllLeaves((leaf) => {
 			if (leaf.view instanceof MarkdownView) {
 				const cm = (leaf.view.editor as { cm?: EditorView }).cm;
-				cm?.dispatch({ effects: tracetimeRefreshEffect.of(null) });
-				leaf.view.previewMode.rerender(true);
+				if (cm) refreshEditor(cm);
+				if (leaf.view.getMode() === "preview") leaf.view.previewMode.rerender(true);
 			}
 		});
 	}

@@ -1,4 +1,5 @@
-import { MarkdownView, Plugin, TFile } from "obsidian";
+import { MarkdownView, Platform, Plugin, TFile } from "obsidian";
+import { swipeVisibility } from "./swipe";
 import { Tracker } from "./tracker";
 import { createEditorExtension } from "./editorExtension";
 import { createReadingPostProcessor } from "./readingMode";
@@ -19,11 +20,17 @@ export default class TraceTimePlugin extends Plugin {
 		this.tracker = new Tracker(this.app, this.manifest.dir!);
 		await this.tracker.init();
 
-		const getSettings = () => this.settings;
+		const getSettings = () => ({
+			...this.settings,
+			mobileSwipe: this.swipeEnabled,
+			compactLabels: !this.swipeEnabled && this.settings.compactLabels,
+		});
+		if (Platform.isMobile) this.registerSwipes();
 		this.registerEditorExtension(createEditorExtension(this.tracker, getSettings));
 		this.registerMarkdownPostProcessor(createReadingPostProcessor(this.tracker, getSettings));
 
 		this.addSettingTab(new TraceTimeSettingTab(this.app, this));
+		this.registerEvent(this.app.workspace.on("css-change", () => this.tracker.refreshViews()));
 
 		this.registerEvent(
 			this.app.vault.on("modify", (f) => {
@@ -42,6 +49,7 @@ export default class TraceTimePlugin extends Plugin {
 		);
 		this.registerEvent(
 			this.app.workspace.on("file-open", (f) => {
+				this.hideLabels();
 				if (f && f.extension === "md") void this.tracker.openFile(f);
 				// 切换文件时把上一个文件的脏块落盘
 				void this.tracker.flushDirty();
@@ -69,8 +77,42 @@ export default class TraceTimePlugin extends Plugin {
 		this.applyLabelStyles();
 	}
 
+	private get swipeEnabled(): boolean {
+		return Platform.isMobile && this.settings.mobileSwipe;
+	}
+
+	private hideLabels(): void {
+		document.querySelectorAll(".tracetime-revealed").forEach(el => el.removeClass("tracetime-revealed"));
+	}
+
+	private registerSwipes(): void {
+		let start: { view: HTMLElement; x: number; y: number } | undefined;
+		const options = { passive: true, capture: true };
+		this.registerDomEvent(document, "touchstart", (event) => {
+			start = undefined;
+			if (!this.swipeEnabled || event.touches.length !== 1 || !(event.target instanceof Element)) return;
+			const view = event.target.closest<HTMLElement>(".markdown-source-view, .markdown-preview-view");
+			if (!view || event.target.closest("pre, table, input, textarea, .cm-hasHorizontalScrollbar")) return;
+			const touch = event.touches[0];
+			// Leave screen edges to system navigation and Obsidian sidebars.
+			if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
+			start = { view, x: touch.clientX, y: touch.clientY };
+		}, options);
+		this.registerDomEvent(document, "touchcancel", () => { start = undefined; }, options);
+		this.registerDomEvent(document, "touchend", (event) => {
+			const origin = start;
+			start = undefined;
+			if (!origin || !this.swipeEnabled || event.touches.length) return;
+			const touch = event.changedTouches[0];
+			const visible = swipeVisibility(touch.clientX - origin.x, touch.clientY - origin.y);
+			if (visible !== undefined) origin.view.toggleClass("tracetime-revealed", visible);
+		}, options);
+	}
+
 	/** 把字号等显示层设置应用到 CSS 变量，编辑/阅读两种模式共用。 */
 	applyLabelStyles(): void {
+		document.body.toggleClass("tracetime-swipe", this.swipeEnabled);
+		if (!this.swipeEnabled) this.hideLabels();
 		document.body.style.setProperty("--tracetime-font-size", `${this.settings.labelFontSize}px`);
 	}
 
@@ -82,6 +124,8 @@ export default class TraceTimePlugin extends Plugin {
 	}
 
 	onunload() {
+		document.body.removeClass("tracetime-swipe");
+		this.hideLabels();
 		this.tracker.dispose();
 	}
 }

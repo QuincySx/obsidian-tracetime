@@ -1,4 +1,4 @@
-import { MarkdownPostProcessorContext } from "obsidian";
+import { MarkdownPostProcessorContext, MarkdownRenderChild } from "obsidian";
 import { BlockType } from "./blocks";
 import { formatTimestamp } from "./format";
 import type { Tracker } from "./tracker";
@@ -42,31 +42,52 @@ export function createReadingPostProcessor(tracker: Tracker, getSettings: () => 
 
 		el.addClass("tracetime-section");
 		const overlay = el.createDiv({ cls: "tracetime-overlay" });
-		overlay.toggleClass("tracetime-compact", getSettings().compactLabels);
-		const elRect = el.getBoundingClientRect();
+		const settings = getSettings();
+		overlay.toggleClass("tracetime-compact", settings.compactLabels);
+		const pairs: { child: HTMLElement; label: HTMLElement }[] = [];
 
 		const children = Array.from(el.children).filter(
 			(c): c is HTMLElement => c.instanceOf(HTMLElement) && c !== overlay
 		);
 		let bi = 0;
-		const vertical = getSettings().labelVertical;
+		const vertical = settings.labelVertical;
 		for (const child of children) {
 			if (bi >= blocks.length) break;
 			const b = blocks[bi++];
 			const label = overlay.createDiv({ cls: "tracetime-label" });
 			label.createSpan({ cls: "tracetime-label-dot" });
-			label.createSpan({ cls: "tracetime-label-text", text: formatTimestamp(b.modifiedAt, getSettings()) });
-			// 垂直锚点：首行/末行取该行行内居中（行高近似），中间取整个块的垂直居中
-			const r = child.getBoundingClientRect();
-			const lineHeight = parseFloat(getComputedStyle(child).lineHeight) || 18;
-			const relTop = r.top - elRect.top;
-			const top =
-				vertical === "middle"
-					? relTop + r.height / 2
-					: vertical === "end"
-						? relTop + r.height - lineHeight / 2
-						: relTop + lineHeight / 2;
-			label.style.top = `${top}px`;
+			label.createSpan({ cls: "tracetime-label-text", text: formatTimestamp(b.modifiedAt, settings) });
+			pairs.push({ child, label });
 		}
+
+		const layout = () => {
+			const view = el.closest<HTMLElement>(".markdown-preview-view");
+			if (!view) return;
+			const rect = overlay.getBoundingClientRect();
+			const margin = view.getBoundingClientRect().left + view.clientWidth - rect.right;
+			const clamped = settings.mobileSwipe || !view.hasClass("is-readable-line-width")
+				|| margin < 11 * settings.labelFontSize + 8;
+			overlay.toggleClass("tracetime-clamped", clamped);
+			for (const { child, label } of pairs) {
+				const r = child.getBoundingClientRect();
+				const lineHeight = Math.min(r.height, parseFloat(getComputedStyle(child).lineHeight) || 18);
+				const offset = vertical === "start" ? lineHeight / 2
+					: vertical === "end" ? r.height - lineHeight / 2 : r.height / 2;
+				label.style.top = `${r.top - rect.top + offset}px`;
+			}
+		};
+		const component = new MarkdownRenderChild(el);
+		const observer = new ResizeObserver(layout);
+		component.register(() => {
+			observer.disconnect();
+			overlay.remove();
+			el.removeClass("tracetime-section");
+		});
+		ctx.addChild(component);
+		observer.observe(el);
+		const view = el.closest(".markdown-preview-view");
+		if (view) observer.observe(view);
+		for (const { child } of pairs) observer.observe(child);
+		layout();
 	};
 }

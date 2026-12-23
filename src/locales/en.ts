@@ -14,6 +14,8 @@ const en = {
 	hoursAgo: (n: number) => `${n} hour${n === 1 ? "" : "s"} ago`,
 	yesterdayAt: (time: string) => `Yesterday ${time}`,
 	daysAgo: (n: number) => `${n} day${n === 1 ? "" : "s"} ago`,
+	weeksAgo: (n: number) => `${n} week${n === 1 ? "" : "s"} ago`,
+	monthsAgo: (n: number) => `${n} month${n === 1 ? "" : "s"} ago`,
 
 	// --- Date format presets (dropdown options) ---
 	dateFormatPresets: [
@@ -48,6 +50,14 @@ const en = {
 	unitMinutes: "minutes",
 	unitHours: "hours",
 	unitDays: "days",
+	unitWeeks: "weeks",
+	unitMonths: "months",
+	rung7Name: "7. N weeks ago",
+	rung8Name: "8. N months ago",
+	rung7Example: "14 days ago → 2 weeks ago",
+	rung8Example: "Jan 31 → Feb 28 in a non-leap year counts as 1 month",
+	mobileSwipeName: "Swipe to show timestamps on mobile",
+	mobileSwipeDesc: "Hide timestamps and dots by default. Swipe left in the note to show all labels, right to hide them.",
 	thresholdDesc: (example: string, unit: string) => `${example}. Threshold unit: ${unit}`,
 
 	todayTimeOnlyName: "4. Today: show time only",
@@ -57,7 +67,7 @@ const en = {
 	yesterdayName: '5. Yesterday: show "Yesterday HH:mm"',
 	yesterdayDesc: 'Blocks edited yesterday show "Yesterday 18:05".',
 
-	thisYearName: '7. This year: show "MM-DD"',
+	thisYearName: '9. This year: show "MM-DD"',
 	thisYearDesc: 'Earlier blocks from this year show "03-08"; blocks from previous years use the full date format.',
 
 	fontSizeName: "Label font size",
@@ -71,8 +81,7 @@ const en = {
 	optionBlockEnd: "Block's last line (or paragraph)",
 
 	compactModeName: "Compact mode",
-	compactModeDesc:
-		'When "limit line width" is off, the label collapses to a small dot at the right edge and expands on hover; when it\'s on, the full time always shows.',
+	compactModeDesc: "Collapse labels to dots when readable line length is off or the right margin is too narrow. Hover to expand.",
 
 	fullDateFormatName: "Full date format",
 	fullDateFormatDesc: "Fallback display when none of the tiers above match; each option shows its actual rendered result.",

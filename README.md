@@ -7,7 +7,8 @@ TraceTime is an Obsidian plugin that tracks and displays the **last edited time 
 - **Block-level time tracking**: incremental re-parsing via CodeMirror ChangeSets — only blocks near the edit are touched, never a full-document diff
 - **Undo/redo aware**: restoring content with Ctrl+Z restores its original timestamp (content-hash session history)
 - **External change recovery**: timestamps migrate by block hash when files are changed by sync tools or other editors
-- **Configurable display rules**: a ladder of formats (just now → minutes ago → hours ago → today → yesterday → days ago → this year → full date) with a live-preview settings tab
+- **Mobile swipe** (optional) hides both dots and timestamps. Swipe left across the note away from the screen edges to show labels, then right to hide them.
+- **Configurable display rules**: a ladder of formats (just now → minutes ago → hours ago → today → yesterday → days ago → weeks ago → months ago → this year → full date) with a live-preview settings tab. Weeks and months are off by default. Try limits of 6 days, 4 weeks and 12 months. The first matching rule wins. Weeks count complete seven-day periods and months count calendar anniversaries, capped at month-end.
 - **Timestamp rollback**: every write keeps a one-generation backup; restore from the settings tab if timestamps ever get clobbered
 - **Performance first**: millisecond incremental path, viewport-only rendering, debounced batched writes, no full-vault scan on startup
 - **Multi-language UI**: settings and labels available in English, 中文, and Português (BR), auto-detected from Obsidian's language setting (falls back to English)

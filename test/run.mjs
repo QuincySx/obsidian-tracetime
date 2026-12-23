@@ -11,7 +11,7 @@ const obsidianMock = {
 			namespace: "obsidian-test-host",
 		}));
 		builder.onLoad({ filter: /.*/, namespace: "obsidian-test-host" }, () => ({
-			contents: 'export const moment = { locale: () => process.env.TRACETIME_TEST_LOCALE };',
+			contents: 'export const editorInfoField = {}; export class TFile {} export class MarkdownView {} export const normalizePath = p => p; export const moment = { locale: () => process.env.TRACETIME_TEST_LOCALE };',
 			loader: "js",
 		}));
 	},
@@ -41,6 +41,7 @@ function run(source, locale, expected = "zh") {
 	if (result.status !== 0) throw new Error(`Tests failed for ${locale} (${result.signal ?? result.status})`);
 }
 
+run(await bundle("test/tracker.ts"), "zh-cn");
 run(await bundle("test/selftest.ts"), "zh-cn");
 const localeTests = await bundle("test/locales.ts");
 for (const [locale, expected] of [

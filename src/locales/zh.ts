@@ -12,6 +12,8 @@ const zh = {
 	hoursAgo: (n: number) => `${n} 小时前`,
 	yesterdayAt: (time: string) => `昨天 ${time}`,
 	daysAgo: (n: number) => `${n} 天前`,
+	weeksAgo: (n: number) => `${n} 周前`,
+	monthsAgo: (n: number) => `${n} 个月前`,
 
 	// --- Date format presets (dropdown options) ---
 	dateFormatPresets: [
@@ -44,6 +46,14 @@ const zh = {
 	unitMinutes: "分钟",
 	unitHours: "小时",
 	unitDays: "天",
+	unitWeeks: "周",
+	unitMonths: "月",
+	rung7Name: "7. N 周前",
+	rung8Name: "8. N 个月前",
+	rung7Example: "14 天前 → 2 周前",
+	rung8Example: "按整月计算，平年 1 月 31 日到 2 月 28 日算 1 个月",
+	mobileSwipeName: "移动端滑动显示时间",
+	mobileSwipeDesc: "默认隐藏时间和圆点。在笔记正文中左滑显示全部时间标签，右滑隐藏。",
 	thresholdDesc: (example: string, unit: string) => `${example}。阈值单位：${unit}`,
 
 	todayTimeOnlyName: "4. 今天只显示时间",
@@ -52,7 +62,7 @@ const zh = {
 	yesterdayName: "5. 昨天显示“昨天 HH:mm”",
 	yesterdayDesc: "昨天编辑的块显示「昨天 18:05」",
 
-	thisYearName: "7. 今年显示“MM-DD”",
+	thisYearName: "9. 今年显示“MM-DD”",
 	thisYearDesc: "今年更早的块显示「03-08」，跨年走完整格式",
 
 	fontSizeName: "标签字号",
@@ -65,7 +75,7 @@ const zh = {
 	optionBlockEnd: "块末行",
 
 	compactModeName: "紧凑模式",
-	compactModeDesc: "关闭「限制行宽」时，标签收起为右缘的小圆点，鼠标悬停才展开完整时间；开启「限制行宽」时始终完整显示",
+	compactModeDesc: "关闭「限制行宽」或右侧空间不足时，标签收起为圆点，悬停展开。",
 
 	fullDateFormatName: "完整日期格式",
 	fullDateFormatDesc: "以上档位都没命中时的兜底显示，选项就是实际效果",

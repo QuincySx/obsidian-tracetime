@@ -94,6 +94,24 @@ export class TraceTimeSettingTab extends PluginSettingTab {
 			set: (v) => (settings.daysAgoLimit = v),
 		});
 
+		this.addThresholdRung(containerEl, updatePreview, {
+			name: t.rung7Name,
+			example: t.rung7Example,
+			unit: t.unitWeeks,
+			get: () => settings.weeksAgoLimit,
+			fallback: 4,
+			set: (v) => (settings.weeksAgoLimit = v),
+		});
+
+		this.addThresholdRung(containerEl, updatePreview, {
+			name: t.rung8Name,
+			example: t.rung8Example,
+			unit: t.unitMonths,
+			get: () => settings.monthsAgoLimit,
+			fallback: 12,
+			set: (v) => (settings.monthsAgoLimit = v),
+		});
+
 		new Setting(containerEl)
 			.setName(t.thisYearName)
 			.setDesc(t.thisYearDesc)
@@ -144,7 +162,17 @@ export class TraceTimeSettingTab extends PluginSettingTab {
 				})
 			);
 
-				const formatNow = new Date();
+		new Setting(containerEl)
+			.setName(t.mobileSwipeName)
+			.setDesc(t.mobileSwipeDesc)
+			.addToggle((toggle) =>
+				toggle.setValue(settings.mobileSwipe).onChange(async (value) => {
+					settings.mobileSwipe = value;
+					await this.plugin.saveSettings();
+				})
+			);
+
+		const formatNow = new Date();
 		const isCustomFormat = !DATE_FORMAT_PRESETS.includes(settings.dateFormat);
 
 		new Setting(containerEl)
@@ -248,6 +276,7 @@ export class TraceTimeSettingTab extends PluginSettingTab {
 			[t.previewHours(10), new Date(now.getTime() - 10 * 3600000)],
 			[t.previewYesterday("18:00"), yesterday],
 			[t.previewDays(5), new Date(now.getTime() - 5 * 86400000)],
+			[t.previewDays(14), new Date(now.getTime() - 14 * 86400000)],
 			[t.previewDays(40), new Date(now.getTime() - 40 * 86400000)],
 			[t.previewDays(200), new Date(now.getTime() - 200 * 86400000)],
 		];

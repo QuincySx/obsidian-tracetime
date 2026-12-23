@@ -154,6 +154,24 @@ check(
 	f(new Date(2026, 6, 15, 12, 0), { ...fmt, yesterdayWithTime: false, daysAgoLimit: 30 }) ===
 		"5 天前"
 );
+const longAgo = { ...fmt, weeksAgoLimit: 15, monthsAgoLimit: 12 };
+const april = new Date(2026, 3, 6);
+check("format: 15 complete weeks", f(april, longAgo) === "15 周前");
+check("format: days take priority", f(april, { ...longAgo, daysAgoLimit: 150 }) === "105 天前");
+check("format: months after week limit", f(april, { ...longAgo, weeksAgoLimit: 4 }) === "3 个月前");
+check("format: no partial weeks", f(new Date(2026, 6, 14), longAgo) === "2026-07-14 00:00");
+check("format: month limit fallback", f(new Date(2025, 5, 20), longAgo) === "2025-06-20 00:00");
+const january = toMin(new Date(2024, 0, 31));
+const monthly = { ...fmt, monthsAgoLimit: 1 };
+check("format: before month end", formatTimestamp(january, monthly, new Date(2024, 1, 28)) === "2024-01-31 00:00");
+check("format: leap day", formatTimestamp(january, monthly, new Date(2024, 1, 29)) === "1 个月前");
+
+import { swipeVisibility } from "../src/swipe";
+check("swipe: reveal", swipeVisibility(-80, 15) === true);
+check("swipe: hide", swipeVisibility(80, -15) === false);
+check("swipe: ignore scrolling", swipeVisibility(-70, 110) === undefined);
+check("swipe: ignore small movements", swipeVisibility(-10, 0) === undefined);
+
 check(
 	"format: 今年 MM-DD",
 	f(new Date(2026, 2, 8, 9, 0), { ...fmt, thisYearShort: true }) === "03-08"
@@ -255,6 +273,9 @@ function simulateEdits(name: string, edits: { from: number; to?: number; insert:
 
 	const doc = state.doc;
 	const bs = sim.index.blocks;
+	const shape = (blocks: typeof bs) => blocks.map(b => [b.from, b.to, b.type, String(b.hash)]);
+	const expected = parseBlocks(doc.toString(), 0, now, makeBlockId);
+	check(`${name}: matches full parse`, JSON.stringify(shape(bs)) === JSON.stringify(shape(expected)));
 	let sound = bs.length > 0;
 	for (let i = 0; i < bs.length; i++) {
 		if (bs[i].from < 0 || bs[i].to > doc.length || bs[i].from >= bs[i].to) sound = false;
@@ -266,6 +287,14 @@ function simulateEdits(name: string, edits: { from: number; to?: number; insert:
 }
 
 const ep2 = EDIT_SAMPLE.indexOf("第二段");
+simulateEdits("edit: type at paragraph start", [{ from: ep2, insert: "字" }]);
+simulateEdits("edit: replace paragraph", [{ from: ep2, to: ep2 + 11, insert: "字" }]);
+simulateEdits("edit: remove paragraph", [{ from: ep2, to: ep2 + 11, insert: "" }]);
+simulateEdits("edit: Enter twice then type", [
+	{ from: ep2, insert: "\n" },
+	{ from: ep2 + 1, insert: "\n" },
+	{ from: ep2 + 2, insert: "字" },
+]);
 simulateEdits("edit: middle of paragraph", [{ from: ep2 + 3, insert: "新插入的" }]);
 simulateEdits("edit: new line after paragraph", [
 	{ from: ep2 + "第二段文字，也很普通。".length, insert: "\n新加的一行" },

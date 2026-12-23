@@ -7,18 +7,21 @@ if (rawLocale === "test") locales.test = { justNow: "Translated now" };
 
 const expectedLabels = {
 	en: {
+		longAgo: ["1 week ago", "15 weeks ago", "1 month ago", "3 months ago"],
 		justNow: "Just now", minute: "1 minute ago", minutes: "30 minutes ago",
 		hour: "1 hour ago", hours: "3 hours ago", yesterday: "Yesterday 08:00",
 		day: "1 day ago", days: "5 days ago", heading: "Display rules",
 		months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 	},
 	zh: {
+		longAgo: ["1 周前", "15 周前", "1 个月前", "3 个月前"],
 		justNow: "刚刚", minute: "1 分钟前", minutes: "30 分钟前",
 		hour: "1 小时前", hours: "3 小时前", yesterday: "昨天 08:00",
 		day: "1 天前", days: "5 天前", heading: "显示规则",
 		months: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"],
 	},
 	pt: {
+		longAgo: ["1 semana atrás", "15 semanas atrás", "1 mês atrás", "3 meses atrás"],
 		justNow: "Agora", minute: "1 minuto atrás", minutes: "30 minutos atrás",
 		hour: "1 hora atrás", hours: "3 horas atrás", yesterday: "Ontem 08:00",
 		day: "1 dia atrás", days: "5 dias atrás", heading: "Regras de exibição",
@@ -44,6 +47,7 @@ async function main() {
 	assert.equal(format(28 * 60), expected.yesterday);
 	assert.equal(format(24 * 60, { yesterdayWithTime: false, daysAgoLimit: 30 }), expected.day);
 	assert.equal(format(5 * 24 * 60, { daysAgoLimit: 30 }), expected.days);
+	assert.deepEqual([t.weeksAgo(1), t.weeksAgo(15), t.monthsAgo(1), t.monthsAgo(3)], expected.longAgo);
 	assert.equal(t.displayRulesName, expected.heading);
 	assert.deepEqual(activeMonthNames, expected.months);
 

@@ -1,4 +1,3 @@
-import { StateEffect } from "@codemirror/state";
 import { EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view";
 import { editorInfoField, TFile } from "obsidian";
 import type { Tracker } from "./tracker";
@@ -6,7 +5,11 @@ import type { TraceTimeSettings } from "./settings";
 import { formatTimestamp } from "./format";
 
 /** 插件状态变化（索引加载/外部恢复完成）后触发标签重绘。 */
-export const tracetimeRefreshEffect = StateEffect.define<null>();
+const renders = new WeakMap<EditorView, () => void>();
+
+export function refreshEditor(view: EditorView): void {
+	renders.get(view)?.();
+}
 
 function fileOf(view: EditorView): TFile | null {
 	try {
@@ -34,9 +37,10 @@ export function createEditorExtension(tracker: Tracker, getSettings: () => Trace
 			private overlay: HTMLElement;
 			private destroyed = false;
 
-			constructor(view: EditorView) {
+			constructor(private view: EditorView) {
 				this.overlay = createDiv("tracetime-editor-overlay");
 				view.scrollDOM.appendChild(this.overlay);
+				renders.set(view, () => this.scheduleRender(view));
 				this.scheduleRender(view);
 			}
 
@@ -56,15 +60,13 @@ export function createEditorExtension(tracker: Tracker, getSettings: () => Trace
 						}
 					}
 				}
-				const refreshed = u.transactions.some((tr) =>
-					tr.effects.some((e) => e.is(tracetimeRefreshEffect))
-				);
-				if (u.docChanged || u.viewportChanged || u.geometryChanged || refreshed) {
+				if (u.docChanged || u.viewportChanged || u.geometryChanged) {
 					this.scheduleRender(u.view);
 				}
 			}
 
 			destroy() {
+				renders.delete(this.view);
 				this.destroyed = true;
 				this.overlay.remove();
 			}
@@ -72,6 +74,7 @@ export function createEditorExtension(tracker: Tracker, getSettings: () => Trace
 			private scheduleRender(view: EditorView) {
 				// CM 更新周期内不允许直接读布局，必须走 measure 的 read/write 阶段
 				view.requestMeasure({
+					key: this,
 					read: (v) => this.measureLabels(v),
 					write: (res) => {
 						if (this.destroyed) return;
@@ -93,26 +96,31 @@ export function createEditorExtension(tracker: Tracker, getSettings: () => Trace
 			private measureLabels(view: EditorView): { labels: Label[]; clamped: boolean } {
 				const file = fileOf(view);
 				const st = file ? tracker.getState(file.path) : undefined;
-				if (!st) return { labels: [], clamped: false };
+				if (!st) {
+					if (file && !this.destroyed) tracker.ensureFile(file.path);
+					return { labels: [], clamped: false };
+				}
 
 				const doc = view.state.doc;
-				// 文档坐标系原点：contentDOM 在 scroller 内的偏移
-				// （inline title 等元素会把内容区往下推，offsetTop 自动覆盖）
-				const originTop = view.contentDOM.offsetTop;
-				const contentRight = view.contentDOM.offsetLeft + view.contentDOM.offsetWidth;
-				const viewportRight = view.scrollDOM.scrollLeft + view.scrollDOM.clientWidth - 8;
-				// 与阅读模式同一套规则：未开“限制行宽”一律锚在可视区右缘、
-				// clamped 右对齐（向左展开）；开了则锚在内容区右边缘、向右伸进
-				// 页边距，仅窗口过窄内容超出可视区时才退回右缘锚定
+				// 统一使用浮层坐标，避免主题改变 offsetParent、标题高度或正文内边距。
+				const origin = this.overlay.getBoundingClientRect();
+				const scroller = view.scrollDOM.getBoundingClientRect();
+				const originTop = view.documentTop - origin.top;
+				const contentRight = view.contentDOM.getBoundingClientRect().right - origin.left;
+				const viewportRight = scroller.left + view.scrollDOM.clientLeft + view.scrollDOM.clientWidth - origin.left - 8;
 				const readable = view.dom.closest(".markdown-source-view.is-readable-line-width") !== null;
-				const clamped = !readable || contentRight > viewportRight;
+				const settings = getSettings();
+				const clamped = settings.mobileSwipe || !readable || contentRight + 11 * settings.labelFontSize > viewportRight;
 				const right = clamped ? viewportRight : contentRight;
 
 				const labels: Label[] = [];
-				const vertical = getSettings().labelVertical;
+				const vertical = settings.labelVertical;
+				let lastFrom = -1;
 				for (const vr of view.visibleRanges) {
 					for (const b of st.index.queryOverlapping(vr.from, vr.to)) {
-						const firstLine = view.lineBlockAt(Math.min(b.from, doc.length));
+						if (b.from === lastFrom || b.from >= doc.length) continue;
+						lastFrom = b.from;
+						const firstLine = view.lineBlockAt(b.from);
 						let top: number;
 						if (vertical === "start") {
 							top = firstLine.top + firstLine.height / 2;
@@ -125,7 +133,7 @@ export function createEditorExtension(tracker: Tracker, getSettings: () => Trace
 									: (firstLine.top + lastLine.top + lastLine.height) / 2;
 						}
 						labels.push({
-							text: formatTimestamp(b.modifiedAt, getSettings()),
+							text: formatTimestamp(b.modifiedAt, settings),
 							right,
 							top: originTop + top,
 						});

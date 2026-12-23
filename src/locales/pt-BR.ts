@@ -12,6 +12,8 @@ const ptBR = {
 	hoursAgo: (n: number) => `${n} hora${n === 1 ? "" : "s"} atrás`,
 	yesterdayAt: (time: string) => `Ontem ${time}`,
 	daysAgo: (n: number) => `${n} dia${n === 1 ? "" : "s"} atrás`,
+	weeksAgo: (n: number) => `${n} semana${n === 1 ? "" : "s"} atrás`,
+	monthsAgo: (n: number) => `${n} ${n === 1 ? "mês" : "meses"} atrás`,
 
 	// --- Date format presets (dropdown options) ---
 	dateFormatPresets: [
@@ -46,6 +48,14 @@ const ptBR = {
 	unitMinutes: "minutos",
 	unitHours: "horas",
 	unitDays: "dias",
+	unitWeeks: "semanas",
+	unitMonths: "meses",
+	rung7Name: "7. N semanas atrás",
+	rung8Name: "8. N meses atrás",
+	rung7Example: "14 dias atrás → 2 semanas atrás",
+	rung8Example: "De 31 de janeiro a 28 de fevereiro em ano não bissexto conta como 1 mês",
+	mobileSwipeName: "Deslizar para mostrar horários no celular",
+	mobileSwipeDesc: "Oculta horários e pontos por padrão. Na nota, deslize para a esquerda para mostrar os horários e para a direita para ocultar.",
 	thresholdDesc: (example: string, unit: string) => `${example}. Unidade: ${unit}`,
 
 	todayTimeOnlyName: "4. Hoje: mostrar só a hora",
@@ -55,7 +65,7 @@ const ptBR = {
 	yesterdayName: '5. Ontem: mostrar "Ontem HH:mm"',
 	yesterdayDesc: 'Blocos editados ontem mostram "Ontem 18:05".',
 
-	thisYearName: '7. Este ano: mostrar "MM-DD"',
+	thisYearName: '9. Este ano: mostrar "MM-DD"',
 	thisYearDesc: 'Blocos mais antigos deste ano mostram "03-08"; blocos de anos anteriores usam o formato de data completo.',
 
 	fontSizeName: "Tamanho da fonte do registro de tempo",
@@ -69,8 +79,7 @@ const ptBR = {
 	optionBlockEnd: "Última linha do bloco ou parágrafo",
 
 	compactModeName: "Modo compacto",
-	compactModeDesc:
-		'Quando "limitar largura da linha" está desligado, o rótulo encolhe pra um ponto na borda direita e expande ao passar o mouse; quando está ligado, sempre mostra a hora completa.',
+	compactModeDesc: "Recolher os horários em pontos quando a largura de linha não estiver limitada ou a margem for estreita. Passe o mouse para expandir.",
 
 	fullDateFormatName: "Formato de data completo",
 	fullDateFormatDesc: "Exibição padrão quando nenhuma das opções for válida; cada opção mostra o resultado real renderizado.",

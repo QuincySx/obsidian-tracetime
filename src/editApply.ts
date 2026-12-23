@@ -86,9 +86,10 @@ export function applyEditToIndex(
 	if (newFrom > newTo) return false;
 
 	let win = expandEditWindow(doc, newFrom, newTo);
+	// 两端向外映射，包含段首插入和窗口末尾被删除的旧文本。
 	const inv = changes.invert(startDoc);
 	let oldFrom = inv.mapPos(win.from, -1);
-	let oldTo = inv.mapPos(win.to, -1);
+	let oldTo = inv.mapPos(win.to, 1);
 
 	// 吞并部分重叠的块，保证索引一致性
 	const overlapped = st.index.queryOverlapping(oldFrom, oldTo);
@@ -97,7 +98,7 @@ export function applyEditToIndex(
 		const last = overlapped[overlapped.length - 1];
 		if (first.from < oldFrom) oldFrom = first.from;
 		if (last.to > oldTo) oldTo = last.to;
-		win = { from: changes.mapPos(oldFrom, 1), to: changes.mapPos(oldTo, 1) };
+		win = { from: changes.mapPos(oldFrom, -1), to: changes.mapPos(oldTo, 1) };
 	}
 
 	const parsed = parseBlocks(doc.sliceString(win.from, win.to), win.from, nowMin, makeBlockId);
